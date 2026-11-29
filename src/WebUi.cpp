@@ -11,6 +11,7 @@
 #include "ConfigStore.h"
 #include "LinkS88.h"
 #include "Centrale.h"
+#include "Network.h"
 #include <WebServer.h>
 #include <ArduinoJson.h>
 
@@ -119,6 +120,36 @@ namespace WebUi
         ESP.restart();
     }
 
+    static void getNetwork()
+    {
+        JsonDocument doc;
+        Network::status(doc.to<JsonObject>());
+        sendJson(200, doc);
+    }
+
+    // New WiFi settings: stored, then restart
+    static void postNetwork()
+    {
+        JsonDocument in;
+        if (deserializeJson(in, sServer.arg("plain")))
+            return sendError(400, "JSON invalide");
+        const char *error = Network::configure(in.as<JsonObjectConst>());
+        if (error)
+            return sendError(400, error);
+        JsonDocument doc;
+        doc["restart"] = true;
+        sendJson(200, doc);
+        delay(500); // the answer leaves first
+        ESP.restart();
+    }
+
+    static void getScan()
+    {
+        JsonDocument doc;
+        Network::scan(doc.to<JsonArray>());
+        sendJson(200, doc);
+    }
+
     static void getFiles()
     {
         JsonDocument doc;
@@ -132,7 +163,8 @@ namespace WebUi
     static void getConfig()
     {
         const String name = sServer.arg("name");
-        const String body = ConfigStore::raw(name.c_str());
+        // The WiFi passwords never leave the board
+        const String body = name == "network" ? Network::publicJson() : ConfigStore::raw(name.c_str());
         if (body.length() == 0)
             return sendError(404, "fichier absent");
         sServer.sendHeader("Content-Disposition", "attachment; filename=\"" + name + ".json\"");
@@ -155,6 +187,9 @@ namespace WebUi
         sServer.on("/api/l88", HTTP_POST, postL88);
         sServer.on("/api/centrale", HTTP_GET, getCentrale);
         sServer.on("/api/centrale", HTTP_POST, postCentrale);
+        sServer.on("/api/network", HTTP_GET, getNetwork);
+        sServer.on("/api/network", HTTP_POST, postNetwork);
+        sServer.on("/api/scan", HTTP_GET, getScan);
         sServer.on("/api/files", HTTP_GET, getFiles);
         sServer.on("/api/config", HTTP_GET, getConfig);
         sServer.onNotFound([] { sendError(404, "introuvable"); });

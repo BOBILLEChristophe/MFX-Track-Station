@@ -68,7 +68,7 @@ Les broches de la carte sont dans `src/Board.h`. L'environnement par défaut (`e
 
 ### Réglages par le navigateur
 
-La centrale sert une page de réglages sur **http://192.168.1.210/** (port 80, le même WiFi que Rocrail ; `src/WebUi.h`). La page est dans le programme (`src/WebPage.h`) et passe par une petite API JSON (`/api/l88`, `/api/centrale`, `/api/files`, `/api/config?name=`). Elle appelle les mêmes fonctions que la console série. Première rubrique : le Link S88 ; RailCom, la protection, le courant et les locomotives suivront sur le même modèle.
+La centrale sert une page de réglages sur **http://192.168.1.210/** (port 80, le même WiFi que Rocrail ; `src/WebUi.h`). La page est dans le programme (`src/WebPage.h`) et passe par une petite API JSON (`/api/l88`, `/api/centrale`, `/api/network`, `/api/scan`, `/api/files`, `/api/config?name=`). Elle appelle les mêmes fonctions que la console série. Première rubrique : le Link S88 ; RailCom, la protection, le courant et les locomotives suivront sur le même modèle.
 
 Les réglages sont enregistrés dans **LittleFS**, un fichier JSON par sujet dans `/config` (`src/ConfigStore.h`) : écriture dans un fichier temporaire puis renommage, numéro de version dans chaque fichier. La page liste les fichiers et permet de les télécharger (sauvegarde). Ce que la NVS contenait déjà (locomotives, compteur mfx) y reste.
 
@@ -148,9 +148,17 @@ Le projet se compile avec PlatformIO. La plateforme est figée dans `platformio.
 
 ### Configuration du WiFi
 
-Copiez `src/secrets.h.example` en `src/secrets.h`, puis indiquez-y le nom (SSID) et le mot de passe de votre réseau. Ce fichier est ignoré par Git : votre mot de passe ne part jamais sur GitHub.
+Le réseau se règle sur la page web, rubrique **« Réseau WiFi »** (`src/Network.h`) :
+- nom (SSID) et mot de passe du réseau, avec un bouton qui cherche les réseaux autour ;
+- adresse fixe (`192.168.1.210` par défaut) ou automatique (DHCP), passerelle et masque ;
+- nom sur le réseau, pour ouvrir la page à l'adresse `http://mfx-track-station.local/` ;
+- mot de passe du point d'accès.
 
-L'adresse IP fixe de la centrale (`192.168.1.210` par défaut) se règle dans `src/main.cpp`.
+Les réglages sont enregistrés dans `/config/network.json`, puis la centrale redémarre. Le mot de passe du WiFi n'est jamais renvoyé par la page, ni par le téléchargement des fichiers de configuration.
+
+**Point d'accès de secours.** Si la centrale ne trouve pas le réseau en 15 s au démarrage, ou le perd 30 s pendant le fonctionnement, elle ouvre son propre point d'accès **« MFX-Track-Station-XXXX »** (XXXX : fin de son UID), mot de passe **`mfxtrack`**. Connectez-y un téléphone ou un ordinateur, puis ouvrez **http://192.168.4.1/** pour régler le réseau. Pendant ce temps, la centrale réessaie le réseau de la maison toutes les 2 minutes, sauf quand quelqu'un est connecté au point d'accès, pour ne pas le déranger. Une fois le réseau retrouvé, le point d'accès se ferme. La voie, la MS2 sur le bus CAN et le L88 fonctionnent sans réseau ; Rocrail peut aussi se connecter au point d'accès (192.168.4.1, port 15731). Commande série `J` : état du WiFi et du point d'accès.
+
+**`src/secrets.h`** devient facultatif. Une copie de `src/secrets.h.example` avec le nom et le mot de passe de votre réseau sert tant qu'aucun réseau n'est réglé sur la page. Ce fichier est ignoré par Git : votre mot de passe ne part jamais sur GitHub. Sans lui, la centrale démarre directement sur son point d'accès.
 
 ### Pour ajouter vos propres locomotives
 

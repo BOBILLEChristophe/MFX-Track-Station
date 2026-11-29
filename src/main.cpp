@@ -95,10 +95,9 @@ CurrentMonitor mainMonitor(CURRENT_MONITOR_PIN_MAIN); // create monitor for curr
 
 //----------------------------------------------------------------------------------------
 
-// Define IP address and port for the communication server
-// 15731 is the TCP port of the Marklin CS2, used by default by Rocrail
-// ("CS2" command station). Versions <= 0.9.2 used 2560.
-IPAddress ip(192, 168, 1, 210);
+// Port of the communication server: 15731 is the TCP port of the Marklin
+// CS2, used by default by Rocrail ("CS2" command station). Versions <= 0.9.2
+// used 2560.
 const uint port = 15731;
 
 //----------------------------------------------------------------------------------------
@@ -108,6 +107,7 @@ const uint port = 15731;
 #include <Ethernet.h>
 #include <SPI.h>
 byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xEF};
+IPAddress ip(192, 168, 1, 210);
 EthernetServer server(port);
 EthernetClient client;
 
@@ -116,16 +116,12 @@ EthernetClient client;
 //----------------------------------------------------------------------------------------
 #elif defined(WIFI)
 #include <WiFi.h>
+#include "Network.h"
 
-// WiFi credentials : copy src/secrets.h.example to src/secrets.h and fill it in.
-// secrets.h is ignored by Git, so your password never ends up on GitHub.
-#if __has_include("secrets.h")
-#include "secrets.h"
-#else
-#error "Copy src/secrets.h.example to src/secrets.h and enter your WiFi SSID and password"
-#endif
-IPAddress gateway(192, 168, 1, 1);  // Default gateway
-IPAddress subnet(255, 255, 255, 0); // Subnet mask
+// Network, address: web page (section "Réseau WiFi", /config/network.json).
+// Without it, the access point "MFX-Track-Station-XXXX" (Network.h). On the
+// first start, src/secrets.h if it exists (copy of src/secrets.h.example,
+// ignored by Git).
 WiFiServer server(port);
 WiFiClient client;
 
@@ -322,18 +318,9 @@ void setup()
   Serial.printf("Port = %d\n", port);
 
 #elif defined(WIFI)
-  // WiFi initialization
-  WiFi.config(ip, gateway, subnet);
-  WiFi.begin(ssid, password);
-  Serial.print("Waiting for WiFi connection : \n\n");
-  while (WiFi.status() != WL_CONNECTED)
-  {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("\nWiFi connected.");
-  Serial.print("IP address : ");
-  Serial.println(WiFi.localIP());
+  // WiFi of the house (15 s at most), else the access point of the command
+  // station; then watched by a task (Network.h). Never blocks.
+  Network::setup();
   Serial.printf("Port = %d\n", port);
   server.begin();
 

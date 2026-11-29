@@ -68,7 +68,7 @@ The pins of the board are in `src/Board.h`. The default environment (`esp32dev`)
 
 ### Settings in a web browser
 
-The command station serves a settings page on **http://192.168.1.210/** (port 80, the same WiFi as Rocrail; `src/WebUi.h`). The page is in the program (`src/WebPage.h`) and uses a small JSON API (`/api/l88`, `/api/centrale`, `/api/files`, `/api/config?name=`). It calls the same functions as the serial console. First subject: the Link S88; RailCom, protection, current and locomotives will follow on the same model.
+The command station serves a settings page on **http://192.168.1.210/** (port 80, the same WiFi as Rocrail; `src/WebUi.h`). The page is in the program (`src/WebPage.h`) and uses a small JSON API (`/api/l88`, `/api/centrale`, `/api/network`, `/api/scan`, `/api/files`, `/api/config?name=`). It calls the same functions as the serial console. First subject: the Link S88; RailCom, protection, current and locomotives will follow on the same model.
 
 The settings are saved in **LittleFS**, one JSON file per subject in `/config` (`src/ConfigStore.h`): written to a temporary file then renamed, a version number in each file. The page lists the files and lets you download them (backup). What the NVS already held (locomotives, mfx counter) stays there.
 
@@ -148,9 +148,11 @@ The project builds with PlatformIO. The platform is pinned in `platformio.ini`: 
 
 ### WiFi setup
 
-Copy `src/secrets.h.example` to `src/secrets.h`, then put the name (SSID) and the password of your network in it. This file is ignored by Git: your password never goes to GitHub.
+The network is set on the web page, section **"Réseau WiFi"** (`src/Network.h`): name (SSID) and password (with a button that looks for the networks around), fixed address (`192.168.1.210` by default) or DHCP, gateway and mask, name on the network (`http://mfx-track-station.local/`), password of the access point. Stored in `/config/network.json`, then the command station restarts. The WiFi password is never sent back by the page, nor by the download of the configuration files.
 
-The fixed IP address of the command station (`192.168.1.210` by default) is set in `src/main.cpp`.
+**Fallback access point.** If the command station does not reach the network within 15 s at start-up, or loses it for 30 s while running, it opens its own access point **"MFX-Track-Station-XXXX"** (XXXX: end of its UID), password **`mfxtrack`**: connect a phone or a computer to it and open **http://192.168.4.1/** to set the network. Meanwhile it tries the network of the house again every 2 minutes (not while someone is connected to the access point); once connected, the access point closes. The track, the MS2 on the CAN bus and the L88 work without a network; Rocrail can also connect to the access point (192.168.4.1, port 15731). Serial command `J`: state of the WiFi and of the access point.
+
+**`src/secrets.h`** is now optional: a copy of `src/secrets.h.example` with your network is used as long as no network is set on the page (it is ignored by Git). Without it, the command station starts on its access point.
 
 ### Adding your own locomotives
 

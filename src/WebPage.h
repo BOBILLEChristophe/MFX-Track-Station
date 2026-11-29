@@ -30,6 +30,9 @@ body{margin:0;background:linear-gradient(180deg,#e8eff4,#f7f9fb 54%,#edf3f7);col
 button,input{font:inherit}
 input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,monospace}
 button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+input[type=password],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+input:disabled{background:#f3f6f8;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;font-weight:650;margin-top:16px}
 .shell{max-width:980px;margin:auto;padding:14px 16px 40px}
 .header{background:linear-gradient(120deg,var(--brand-dark),#176c82);color:#fff;padding:24px 28px;
   border-radius:22px;box-shadow:var(--shadow)}
@@ -84,6 +87,37 @@ a{color:var(--brand)}
       <div class="tile"><span>L88 trouvé(s)</span><b id="found">–</b></div>
       <div class="tile"><span>Événements S88</span><b id="events">–</b></div>
       <div class="tile"><span>Dernier contact</span><b id="last">–</b></div>
+    </div>
+  </div>
+
+  <div class="card" id="net">
+    <h2>Réseau WiFi</h2>
+    <p class="hint">Réseau de la maison, celui de Rocrail. Si la centrale ne le trouve pas en 15 s au démarrage, ou le perd 30 s,
+      elle ouvre son propre point d'accès : connectez-vous-y, puis ouvrez <b>http://192.168.4.1/</b> pour régler le réseau ici.
+      Elle réessaie le réseau de la maison toutes les 2 minutes. Après l'enregistrement, la centrale redémarre.</p>
+    <div class="state">
+      <div class="tile"><span>Connexion</span><b id="nstate">–</b><span id="nsig"></span></div>
+      <div class="tile"><span>Point d'accès</span><b id="nap">–</b><span id="napi"></span></div>
+      <div class="tile"><span>Nom sur le réseau</span><b id="nhost">–</b><span id="nmac"></span></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label>Réseau (SSID)</label><input id="ssid" type="text" maxlength="32" list="ssids"><datalist id="ssids"></datalist></div>
+      <div><label>Mot de passe<small id="pwhint">8 à 63 caractères</small></label><input id="pw" type="password" maxlength="63" autocomplete="new-password"></div>
+    </div>
+    <label class="check"><input id="dhcp" type="checkbox"> Adresse automatique (DHCP)</label>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Adresse IP<small>celle que Rocrail utilise</small></label><input id="ip" type="text"></div>
+      <div><label>Passerelle</label><input id="gw" type="text"></div>
+      <div><label>Masque</label><input id="mask" type="text"></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Nom sur le réseau<small>http://&lt;nom&gt;.local/</small></label><input id="host" type="text" maxlength="32"></div>
+      <div><label>Mot de passe du point d'accès<small id="aphint">vide : inchangé</small></label><input id="appw" type="password" maxlength="63" autocomplete="new-password"></div>
+    </div>
+    <div class="actions">
+      <button id="nsave">Enregistrer et redémarrer</button>
+      <button id="nscan" class="ghost">Chercher les réseaux</button>
+      <div class="msg" id="nmsg"></div>
     </div>
   </div>
 
@@ -167,7 +201,51 @@ async function setUid(v){
 }
 $('setuid').onclick=()=>setUid($('nuid').value.trim().toUpperCase());
 $('macuid').onclick=()=>setUid('MAC');
-refresh();files();central();setInterval(refresh,2000);
+function nmsg(t,ok){const m=$('nmsg');m.textContent=t;m.className='msg '+(ok?'ok':'err');}
+function dhcpUi(){const d=$('dhcp').checked;['ip','gw','mask'].forEach(i=>$(i).disabled=d);}
+let netLoaded=false;
+async function net(){
+  try{
+    const n=await (await fetch('/api/network')).json();
+    $('nstate').textContent=n.connected?n.ssidNow:'non connectée';
+    $('nsig').textContent=n.connected?(n.ipNow+' · '+n.rssi+' dBm'):'';
+    $('nap').textContent=n.ap.on?'ouvert':'fermé';
+    $('napi').textContent=n.ap.on?(n.ap.name+' · '+n.ap.ip+' · '+n.ap.clients+' client(s)'):n.ap.name;
+    $('nhost').textContent=n.settings.hostname+'.local';$('nmac').textContent='MAC '+n.mac;
+    if(!netLoaded){ // the fields once: not while the user types
+      const s=n.settings;netLoaded=true;
+      $('ssid').value=s.ssid;$('dhcp').checked=s.dhcp;$('ip').value=s.ip;$('gw').value=s.gateway;$('mask').value=s.subnet;
+      $('host').value=s.hostname;
+      $('pwhint').textContent=s.passwordSet?'vide : inchangé':'8 à 63 caractères';
+      $('aphint').textContent=s.apPasswordDefault?'vide : inchangé (« mfxtrack » par défaut)':'vide : inchangé';
+      dhcpUi();
+    }
+  }catch(e){}
+}
+$('dhcp').onchange=dhcpUi;
+$('nscan').onclick=async()=>{
+  nmsg('recherche…',true);$('nscan').disabled=true;
+  try{
+    const l=await (await fetch('/api/scan')).json();
+    l.sort((a,b)=>b.rssi-a.rssi);
+    $('ssids').innerHTML=l.map(x=>'<option value="'+x.ssid.replace(/"/g,'&quot;')+'">'+x.rssi+' dBm'+(x.open?' (ouvert)':'')+'</option>').join('');
+    nmsg(l.length+' réseau(x) : cliquez dans le champ Réseau pour choisir',true);
+  }catch(e){nmsg('recherche impossible',false);}
+  $('nscan').disabled=false;
+};
+$('nsave').onclick=async()=>{
+  const b={ssid:$('ssid').value.trim(),password:$('pw').value,dhcp:$('dhcp').checked,ip:$('ip').value.trim(),
+    gateway:$('gw').value.trim(),subnet:$('mask').value.trim(),hostname:$('host').value.trim(),apPassword:$('appw').value};
+  const where=b.dhcp?('http://'+(b.hostname||'mfx-track-station')+'.local/'):('http://'+b.ip+'/');
+  if(!confirm('Enregistrer ces réglages et redémarrer la centrale ?\nEnsuite, la page sera sur '+where+' (réseau « '+b.ssid+' »).'))return;
+  try{
+    const r=await fetch('/api/network',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+    const s=await r.json();
+    if(!r.ok)nmsg(s.error||'erreur',false);
+    else nmsg('Enregistré, la centrale redémarre. Rejoignez le réseau « '+b.ssid+' », puis '+where,true);
+  }catch(e){nmsg('pas de réponse de la centrale',false);}
+};
+refresh();files();central();net();setInterval(refresh,2000);setInterval(net,5000);
 </script>
 </body>
 </html>
