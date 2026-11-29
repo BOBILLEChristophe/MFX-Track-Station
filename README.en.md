@@ -68,7 +68,7 @@ The pins of the board are in `src/Board.h`. The default environment (`esp32dev`)
 
 ### Settings in a web browser
 
-The command station serves a settings page on **http://192.168.1.210/** (port 80, the same WiFi as Rocrail; `src/WebUi.h`). The page is in the program (`src/WebPage.h`) and uses a small JSON API (`/api/l88`, `/api/files`, `/api/config?name=`). It calls the same functions as the serial console. First subject: the Link S88; RailCom, protection, current and locomotives will follow on the same model.
+The command station serves a settings page on **http://192.168.1.210/** (port 80, the same WiFi as Rocrail; `src/WebUi.h`). The page is in the program (`src/WebPage.h`) and uses a small JSON API (`/api/l88`, `/api/centrale`, `/api/files`, `/api/config?name=`). It calls the same functions as the serial console. First subject: the Link S88; RailCom, protection, current and locomotives will follow on the same model.
 
 The settings are saved in **LittleFS**, one JSON file per subject in `/config` (`src/ConfigStore.h`): written to a temporary file then renamed, a version number in each file. The page lists the files and lets you download them (backup). What the NVS already held (locomotives, mfx counter) stays there.
 
@@ -191,6 +191,16 @@ On the MS2, choose a locomotive in the list and load it (the MS2 does not load t
 - The MS2 is powered by its Gleisbox; a real Gleisbox on the bus also executes the orders of Rocrail (registrations, reads) and answers them, sometimes together with the command station. For registrations, it is better off the bus; its track output must not be connected to the rails of the command station.
 - The serial log prints each frame received from the bus (lines `CAN:`, pings left out) and each device that answers the ping; `Message::setBusTrace(false)` turns them off. `Message::setSimulateGui(false)` and `Message::setAnswerMs2Conf(false)` give the hand back to Rocrail.
 - With Ethernet, `Ethernet.init(5)` also takes GPIO 5: one of the two pins must move.
+
+### UID and hash of the command station
+
+The command station has a 32-bit **UID**: it broadcasts it to the mfx decoders with the re-registration counter (Krauss 3.2.6) and answers it to the ping of Rocrail. Its CAN frames carry a **hash** computed from this UID (CS2 CAN protocol, 1.2.4).
+
+**UID at start-up** (`src/Centrale.h`), in this order: 1. the UID stored in the NVS (namespace `centrale`, key `uid`); 2. if locomotives are already registered (namespace `locos`), the former UID `476BB7DC`, written in the program until now: they stay registered; 3. otherwise `47` followed by the last 3 bytes of the **MAC address**: one UID per board, without any setting (the first 3 bytes are those of the maker, the same everywhere). The UID found is then stored. `00000000` to `0000FFFF` (locomotive and accessory identifiers) and `FFFFFFFF` (not initialised) are refused.
+
+**Hash**: 16 high bits XOR 16 low bits of the UID, bits 7 to 9 set to `110`, the formula of the Märklin devices (checked on the ping answers of a Link S88, UID `53385727` -> hash `231F`, and of an S88 gateway, `43420000` -> `1B42`). Every frame received from the bus or from Rocrail is checked: if another device uses our hash, the command station chooses another one and prints it; the UID stays. Left out: the streams (0x1B, 0x1D, 0x21: packet number or hash of the receiver) and the answers of Rocrail. The frames to the Link S88 keep the hash `0300` of `wake-up-links88` until the L88 is tested.
+
+**Changing the UID** (new board, or a board replacing another one): serial command `Z` (UID, origin, hash, UID of the MAC address), `ZMAC`, `Z47A1B2C3`, or the section "Identité sur le bus CAN" of the web page (`GET/POST /api/centrale`). The command station restarts and **every decoder registers again**, often with new addresses.
 
 ### Contributing
 

@@ -10,6 +10,7 @@
 #include "WebPage.h"
 #include "ConfigStore.h"
 #include "LinkS88.h"
+#include "Centrale.h"
 #include <WebServer.h>
 #include <ArduinoJson.h>
 
@@ -64,6 +65,60 @@ namespace WebUi
         sendJson(200, doc);
     }
 
+    static String hex8(uint32_t v)
+    {
+        char b[9];
+        snprintf(b, sizeof(b), "%08lX", (unsigned long)v);
+        return String(b);
+    }
+
+    static void getCentrale()
+    {
+        JsonDocument doc;
+        char h[5];
+        snprintf(h, sizeof(h), "%04X", Centrale::hash());
+        doc["uid"] = hex8(Centrale::gUid());
+        doc["source"] = Centrale::uidSourceName();
+        doc["macUid"] = hex8(Centrale::macUid());
+        doc["hash"] = h;
+        doc["hashChanges"] = Centrale::hashChanges();
+        doc["counter"] = Centrale::counter();
+        sendJson(200, doc);
+    }
+
+    // {"uid":"MAC"} or {"uid":"47A1B2C3"}: stored, then restart (every
+    // decoder registers again)
+    static void postCentrale()
+    {
+        JsonDocument in;
+        if (deserializeJson(in, sServer.arg("plain")))
+            return sendError(400, "JSON invalide");
+        String text = in["uid"] | "";
+        text.trim();
+        text.toUpperCase();
+        uint32_t uid;
+        if (text == "MAC")
+            uid = Centrale::macUid();
+        else
+        {
+            char *end = nullptr;
+            uid = (uint32_t)strtoul(text.c_str(), &end, 16);
+            if (text.length() != 8 || end == nullptr || *end != 0)
+                return sendError(400, "8 chiffres hexadécimaux attendus (47A1B2C3), ou MAC");
+        }
+        if (uid == Centrale::gUid())
+            return sendError(400, "c'est déjà l'UID de la centrale");
+        if (!Centrale::setUid(uid))
+            return sendError(400, "UID réservée (00000000 à 0000FFFF, FFFFFFFF) ou non enregistrée");
+        JsonDocument doc;
+        doc["uid"] = hex8(uid);
+        doc["restart"] = true;
+        sendJson(200, doc);
+        Serial.printf("Web: UID %08lX stored, restart: every decoder registers again\n", (unsigned long)uid);
+        delay(500); // the answer leaves first
+        ESP.restart();
+    }
+
     static void getFiles()
     {
         JsonDocument doc;
@@ -98,6 +153,8 @@ namespace WebUi
         sServer.on("/", HTTP_GET, [] { sServer.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
         sServer.on("/api/l88", HTTP_GET, getL88);
         sServer.on("/api/l88", HTTP_POST, postL88);
+        sServer.on("/api/centrale", HTTP_GET, getCentrale);
+        sServer.on("/api/centrale", HTTP_POST, postCentrale);
         sServer.on("/api/files", HTTP_GET, getFiles);
         sServer.on("/api/config", HTTP_GET, getConfig);
         sServer.onNotFound([] { sendError(404, "introuvable"); });

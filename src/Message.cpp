@@ -616,15 +616,6 @@ static void putFrame(uint8_t *f, uint32_t id, uint8_t len, const uint8_t *d)
     memcpy(f + 5, d, len);
 }
 
-/*
- Hash of the CS2 protocol for a UID: it replaces the UID in the CAN
- identifier (bits 7 to 9 at 110, as in the Marklin documentation).
-*/
-static uint16_t cs2Hash(uint32_t uid)
-{
-    uint16_t h = (uint16_t)((uid >> 16) ^ (uid & 0xFFFF));
-    return (uint16_t)(((h << 3) & 0xFC00) | 0x0300 | (h & 0x007F));
-}
 
 /*
  Answers of a Gleisbox to the system commands (recorded on the CAN bus of an
@@ -637,7 +628,7 @@ static uint16_t cs2Hash(uint32_t uid)
 bool Message::answer(uint8_t cmd, uint8_t len, const uint8_t *d)
 {
     uint8_t frame[13];
-    putFrame(frame, ((uint32_t)cmd << 17) | 0x00010000UL | cs2Hash(Centrale::gUid()), len, d);
+    putFrame(frame, ((uint32_t)cmd << 17) | 0x00010000UL | Centrale::hash(), len, d);
     return sendToRocrail(frame, sizeof(frame));
 }
 
@@ -718,7 +709,7 @@ void Message::systemAnswer()
         return; // not answered (yet)
     }
     uint8_t frame[13];
-    putFrame(frame, ((uint32_t)CAN_SYSTEM_CONTROL << 17) | 0x00010000UL | cs2Hash(own), len, d);
+    putFrame(frame, ((uint32_t)CAN_SYSTEM_CONTROL << 17) | 0x00010000UL | Centrale::hash(), len, d);
     sendToRocrail(frame, sizeof(frame));
 }
 
@@ -758,7 +749,7 @@ void Message::statusDataAnswer()
                  desc + 8 * p);
     const uint8_t end[6] = {(uint8_t)(own >> 24), (uint8_t)(own >> 16), (uint8_t)(own >> 8), (uint8_t)own, index,
                             packets};
-    putFrame(frames + 13 * packets, ((uint32_t)CAN_STATUS_DATA << 17) | 0x00010000UL | cs2Hash(own), 6, end);
+    putFrame(frames + 13 * packets, ((uint32_t)CAN_STATUS_DATA << 17) | 0x00010000UL | Centrale::hash(), 6, end);
     const bool ok = sendToRocrail(frames, sizeof(frames));
     Serial.printf("Rocrail: device description sent (index 0, %u packets)%s\n", packets, ok ? "" : ", not sent");
 }
@@ -776,7 +767,7 @@ void Message::pingAnswer()
     const uint8_t d[8] = {(uint8_t)(uid >> 24), (uint8_t)(uid >> 16), (uint8_t)(uid >> 8), (uint8_t)uid,
                           1, 0x2F, 0x00, 0x11}; // as a Gleisbox: version 1.47, type 0x0011 (recorded)
     uint8_t frame[13];
-    putFrame(frame, ((uint32_t)CAN_PING << 17) | 0x00010000UL | cs2Hash(uid), 8, d);
+    putFrame(frame, ((uint32_t)CAN_PING << 17) | 0x00010000UL | Centrale::hash(), 8, d);
     const bool ok = sendToRocrail(frame, sizeof(frame));
     if (!told)
     {
@@ -825,7 +816,7 @@ void Message::sendMs2Conf()
     const uint16_t crc = Cs2Config::crcCcitt(data, padded, 0xFFFF);
 
     uint8_t frame[13];
-    putFrame(frame, ((uint32_t)CAN_CONFIG_DATA << 17) | 0x00010000UL | cs2Hash(Centrale::gUid()), 8, Message::data);
+    putFrame(frame, ((uint32_t)CAN_CONFIG_DATA << 17) | 0x00010000UL | Centrale::hash(), 8, Message::data);
     CanBus::send(frame, 13);
     const uint32_t streamId = ((uint32_t)CAN_CONFIG_DATA_STREAM << 17) | hash;
     const uint8_t head[6] = {0, 0, 0, (uint8_t)len, (uint8_t)(crc >> 8), (uint8_t)crc};

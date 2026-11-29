@@ -42,7 +42,6 @@
 #include "WebUi.h"
 
 // Central system ID used for identification
-const uint32_t idCentrale = 0x476bb7dc;
 
 //----------------------------------------------------------------------------------------
 //  Buffers for communication: Rocrail always sends 13 bytes
@@ -240,7 +239,7 @@ void setup()
   // loco[4] = Loco::createLoco(5, "150 X 5", 0xFF, 0xFE, 0xBF, 0x74);
 
   // Centrale first: Message::centrale() broadcasts its UID and counter
-  Centrale::setup(idCentrale, EN_pin);
+  Centrale::setup(EN_pin); // UID: NVS, former UID, or MAC address (Centrale.h)
   // Hardware overcurrent protection of the board proto 2 (nothing on the prototype)
   Centrale::setupProtection(TRK_RST_PIN, FAULT_PIN);
   //Centrale::setCounter(Centrale::counter() + 1); // PROVISOIRE : force la réinscription

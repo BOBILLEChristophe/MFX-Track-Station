@@ -28,6 +28,8 @@ static const char WEB_PAGE[] PROGMEM = R"HTML(<!doctype html>
 body{margin:0;background:linear-gradient(180deg,#e8eff4,#f7f9fb 54%,#edf3f7);color:var(--ink);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input{font:inherit}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,monospace}
+button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
 .shell{max-width:980px;margin:auto;padding:14px 16px 40px}
 .header{background:linear-gradient(120deg,var(--brand-dark),#176c82);color:#fff;padding:24px 28px;
   border-radius:22px;box-shadow:var(--shadow)}
@@ -85,6 +87,26 @@ a{color:var(--brand)}
     </div>
   </div>
 
+  <div class="card" id="central">
+    <h2>Identité sur le bus CAN</h2>
+    <p class="hint">UID de la centrale, diffusée aux décodeurs mfx, et hash de ses trames CAN, calculé à partir de l'UID.
+      Changer l'UID fait réinscrire tous les décodeurs, souvent avec de nouvelles adresses : à ne faire que sur une carte neuve
+      ou pour reprendre l'UID d'une carte remplacée.</p>
+    <div class="state">
+      <div class="tile"><span>UID</span><b id="uid">–</b><span id="usrc"></span></div>
+      <div class="tile"><span>Hash CAN</span><b id="hash">–</b><span id="hchg"></span></div>
+      <div class="tile"><span>UID de l'adresse MAC</span><b id="muid">–</b></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label>Nouvelle UID<small>8 chiffres hexadécimaux, ex. 47A1B2C3</small></label><input id="nuid" type="text" maxlength="8"></div>
+    </div>
+    <div class="actions">
+      <button id="setuid" class="ghost">Enregistrer cette UID</button>
+      <button id="macuid" class="ghost">Prendre l'UID de l'adresse MAC</button>
+      <div class="msg" id="umsg"></div>
+    </div>
+  </div>
+
   <div class="card">
     <h2>Fichiers de configuration</h2>
     <p class="hint" id="fsinfo">Mémoire LittleFS de l'ESP32.</p>
@@ -125,7 +147,27 @@ $('save').onclick=async()=>{
   }catch(e){msg('pas de réponse de la centrale',false);}
   $('save').disabled=false;
 };
-refresh();files();setInterval(refresh,2000);
+async function central(){
+  try{
+    const c=await (await fetch('/api/centrale')).json();
+    $('uid').textContent=c.uid;$('usrc').textContent=c.source;
+    $('hash').textContent=c.hash;$('hchg').textContent=c.hashChanges?(c.hashChanges+' changement(s) après collision'):'aucune collision';
+    $('muid').textContent=c.macUid;
+  }catch(e){}
+}
+function umsg(t,ok){const m=$('umsg');m.textContent=t;m.className='msg '+(ok?'ok':'err');}
+async function setUid(v){
+  if(!confirm('Enregistrer l\'UID '+v+' et redémarrer la centrale ?\nTous les décodeurs mfx vont se réinscrire.'))return;
+  try{
+    const r=await fetch('/api/centrale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:v})});
+    const s=await r.json();
+    if(!r.ok)umsg(s.error||'erreur',false);
+    else{umsg('UID '+s.uid+' enregistrée, la centrale redémarre…',true);setTimeout(central,8000);}
+  }catch(e){umsg('pas de réponse de la centrale',false);}
+}
+$('setuid').onclick=()=>setUid($('nuid').value.trim().toUpperCase());
+$('macuid').onclick=()=>setUid('MAC');
+refresh();files();central();setInterval(refresh,2000);
 </script>
 </body>
 </html>
