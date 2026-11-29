@@ -6,7 +6,7 @@
 
 #include "Discovery.h"
 #include "Centrale.h"
-#include "Network.h"
+#include "WifiSetup.h"
 #include "Feedback.h"
 #include "Loco.h"
 #include "Message.h"
@@ -1252,7 +1252,7 @@ static void console()
         }
         else if (c == 'J')
         {
-            Network::printStatus(); // WiFi, access point (settings: web page)
+            WifiSetup::printStatus(); // WiFi, access point (settings: web page)
         }
         else if (c == 'Z')
         {

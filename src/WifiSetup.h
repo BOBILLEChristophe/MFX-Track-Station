@@ -1,6 +1,6 @@
 /*
 
-   Network.h
+   WifiSetup.h
 
    WiFi of the command station, with a fallback access point.
 
@@ -34,7 +34,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
-namespace Network
+namespace WifiSetup
 {
     // After ConfigStore::setup(): connects, or opens the access point
     // (waits 15 s at most), then a task watches the connection.

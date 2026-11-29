@@ -116,10 +116,10 @@ EthernetClient client;
 //----------------------------------------------------------------------------------------
 #elif defined(WIFI)
 #include <WiFi.h>
-#include "Network.h"
+#include "WifiSetup.h"
 
 // Network, address: web page (section "Réseau WiFi", /config/network.json).
-// Without it, the access point "MFX-Track-Station-XXXX" (Network.h). On the
+// Without it, the access point "MFX-Track-Station-XXXX" (WifiSetup.h). On the
 // first start, src/secrets.h if it exists (copy of src/secrets.h.example,
 // ignored by Git).
 WiFiServer server(port);
@@ -319,8 +319,8 @@ void setup()
 
 #elif defined(WIFI)
   // WiFi of the house (15 s at most), else the access point of the command
-  // station; then watched by a task (Network.h). Never blocks.
-  Network::setup();
+  // station; then watched by a task (WifiSetup.h). Never blocks.
+  WifiSetup::setup();
   Serial.printf("Port = %d\n", port);
   server.begin();
 

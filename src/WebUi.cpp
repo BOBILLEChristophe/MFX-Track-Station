@@ -11,7 +11,7 @@
 #include "ConfigStore.h"
 #include "LinkS88.h"
 #include "Centrale.h"
-#include "Network.h"
+#include "WifiSetup.h"
 #include <WebServer.h>
 #include <ArduinoJson.h>
 
@@ -123,7 +123,7 @@ namespace WebUi
     static void getNetwork()
     {
         JsonDocument doc;
-        Network::status(doc.to<JsonObject>());
+        WifiSetup::status(doc.to<JsonObject>());
         sendJson(200, doc);
     }
 
@@ -133,7 +133,7 @@ namespace WebUi
         JsonDocument in;
         if (deserializeJson(in, sServer.arg("plain")))
             return sendError(400, "JSON invalide");
-        const char *error = Network::configure(in.as<JsonObjectConst>());
+        const char *error = WifiSetup::configure(in.as<JsonObjectConst>());
         if (error)
             return sendError(400, error);
         JsonDocument doc;
@@ -146,7 +146,7 @@ namespace WebUi
     static void getScan()
     {
         JsonDocument doc;
-        Network::scan(doc.to<JsonArray>());
+        WifiSetup::scan(doc.to<JsonArray>());
         sendJson(200, doc);
     }
 
@@ -164,7 +164,7 @@ namespace WebUi
     {
         const String name = sServer.arg("name");
         // The WiFi passwords never leave the board
-        const String body = name == "network" ? Network::publicJson() : ConfigStore::raw(name.c_str());
+        const String body = name == "network" ? WifiSetup::publicJson() : ConfigStore::raw(name.c_str());
         if (body.length() == 0)
             return sendError(404, "fichier absent");
         sServer.sendHeader("Content-Disposition", "attachment; filename=\"" + name + ".json\"");

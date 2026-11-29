@@ -4,7 +4,7 @@
 
    Settings of the command station from a web browser: http://<IP>/ (port
    80, the same WiFi as Rocrail, or the access point of the command station,
-   http://192.168.4.1/, see Network.h). The page is in the program (WebPage.h);
+   http://192.168.4.1/, see WifiSetup.h). The page is in the program (WebPage.h);
    the settings go through a small JSON API and are saved in LittleFS
    (ConfigStore.h), one file per subject.
 
@@ -36,6 +36,6 @@
 
 namespace WebUi
 {
-    // After Network::setup() and ConfigStore::setup()
+    // After WifiSetup::setup() and ConfigStore::setup()
     void setup();
 }

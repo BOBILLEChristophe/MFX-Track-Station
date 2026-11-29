@@ -148,7 +148,7 @@ Le projet se compile avec PlatformIO. La plateforme est figée dans `platformio.
 
 ### Configuration du WiFi
 
-Le réseau se règle sur la page web, rubrique **« Réseau WiFi »** (`src/Network.h`) :
+Le réseau se règle sur la page web, rubrique **« Réseau WiFi »** (`src/WifiSetup.h`) :
 - nom (SSID) et mot de passe du réseau, avec un bouton qui cherche les réseaux autour ;
 - adresse fixe (`192.168.1.210` par défaut) ou automatique (DHCP), passerelle et masque ;
 - nom sur le réseau, pour ouvrir la page à l'adresse `http://mfx-track-station.local/` ;

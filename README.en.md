@@ -148,7 +148,7 @@ The project builds with PlatformIO. The platform is pinned in `platformio.ini`: 
 
 ### WiFi setup
 
-The network is set on the web page, section **"Réseau WiFi"** (`src/Network.h`): name (SSID) and password (with a button that looks for the networks around), fixed address (`192.168.1.210` by default) or DHCP, gateway and mask, name on the network (`http://mfx-track-station.local/`), password of the access point. Stored in `/config/network.json`, then the command station restarts. The WiFi password is never sent back by the page, nor by the download of the configuration files.
+The network is set on the web page, section **"Réseau WiFi"** (`src/WifiSetup.h`): name (SSID) and password (with a button that looks for the networks around), fixed address (`192.168.1.210` by default) or DHCP, gateway and mask, name on the network (`http://mfx-track-station.local/`), password of the access point. Stored in `/config/network.json`, then the command station restarts. The WiFi password is never sent back by the page, nor by the download of the configuration files.
 
 **Fallback access point.** If the command station does not reach the network within 15 s at start-up, or loses it for 30 s while running, it opens its own access point **"MFX-Track-Station-XXXX"** (XXXX: end of its UID), password **`mfxtrack`**: connect a phone or a computer to it and open **http://192.168.4.1/** to set the network. Meanwhile it tries the network of the house again every 2 minutes (not while someone is connected to the access point); once connected, the access point closes. The track, the MS2 on the CAN bus and the L88 work without a network; Rocrail can also connect to the access point (192.168.4.1, port 15731). Serial command `J`: state of the WiFi and of the access point.
 

@@ -1,12 +1,12 @@
 /*
 
-   Network.cpp
+   WifiSetup.cpp
 
-   See Network.h.
+   See WifiSetup.h.
 
 */
 
-#include "Network.h"
+#include "WifiSetup.h"
 #include "ConfigStore.h"
 #include "Centrale.h"
 #include <WiFi.h>
@@ -19,7 +19,7 @@
 #define HAVE_SECRETS 1
 #endif
 
-namespace Network
+namespace WifiSetup
 {
     static const char *FILE_NAME = "network"; // /config/network.json
     static const uint8_t FILE_VERSION = 1;
