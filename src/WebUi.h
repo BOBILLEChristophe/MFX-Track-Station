@@ -3,15 +3,23 @@
    WebUi.h
 
    Settings of the command station from a web browser: http://<IP>/ (port
-   80, the same WiFi as Rocrail). The page is in the program (WebPage.h);
+   80, the same WiFi as Rocrail, or the access point of the command station,
+   http://192.168.4.1/, see WifiSetup.h). The page is in the program (WebPage.h);
    the settings go through a small JSON API and are saved in LittleFS
    (ConfigStore.h), one file per subject.
 
      GET  /                  page
      GET  /api/l88           Link S88: configuration and state
      POST /api/l88           {"bus": [1, 0, 1], "cycleMs": 10}: new configuration
+     GET  /api/centrale      UID of the command station, CAN hash
+     POST /api/centrale      {"uid": "MAC"} or {"uid": "47A1B2C3"}: new UID, restart
+     GET  /api/network       WiFi: state, access point, settings (no password)
+     POST /api/network       {"ssid", "password", "dhcp", "ip", "gateway",
+                             "subnet", "hostname", "apPassword"}: stored, restart
+     GET  /api/scan          WiFi networks around
      GET  /api/files         files of /config, space used
-     GET  /api/config?name=  raw content of /config/<name>.json (backup)
+     GET  /api/config?name=  raw content of /config/<name>.json (backup;
+                             network.json without the passwords)
 
    The web page and the serial console call the same functions (here
    LinkS88::configure): one place for each setting.
@@ -28,6 +36,6 @@
 
 namespace WebUi
 {
-    // After WiFi is connected and ConfigStore::setup()
+    // After WifiSetup::setup() and ConfigStore::setup()
     void setup();
 }
