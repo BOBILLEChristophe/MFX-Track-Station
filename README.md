@@ -64,6 +64,16 @@ Les broches de la carte sont dans `src/Board.h`. L'environnement par défaut (`e
 
 **Coupure RailCom** (RCN-217, `src/RailCom.h`) : après chaque paquet DCC, les deux demi-ponts passent à la masse de 29 à 470 µs après la fin du bit de fin, pour que les décodeurs puissent répondre. Le signal laisse la place (le préambule perd 4 bits), et la coupure est calée sur le front réel du bit de fin (interruption sur IN1) et un temporisateur matériel. Désactivée par défaut : le DCC reste celui de la Gleisbox. Commande série `W` pour l'activer, `U<µs>` pour régler la compensation des latences. **À vérifier à l'oscilloscope** sur la carte : la coupure doit commencer 26 à 32 µs après le dernier front du paquet.
 
+**Link S88 (L88, 60883)** (`src/LinkS88.h`), sur la prise mini-DIN 7 (J9 : CAN et masse ; le L88 a sa propre alimentation, et la masse de son premier module S88 va au rail 0) : sans CS2/CS3, le L88 attend un maître. La centrale le réveille et le configure comme le fait `wake-up-links88` de Gerd Bertelsmann : recherche toutes les 10 s (requête bootloader et ping), séquence de réveil, puis nombre de modules S88 de ses bus 1 et 2 (RJ45) et 3 (6 broches) et temps de cycle. Un L88 éteint puis rallumé est réveillé à nouveau. Ses contacts arrivent en événements S88 (commande 0x11), transmis à Rocrail comme toute trame du bus. Commande série `K1,0,1,10` : 1 module sur le bus 1, aucun sur le bus 2, 1 sur le bus 3, cycle de 10 ms ; `K` seul : état. Même réglage sur la page web. Gardé dans `/config/l88.json`. **À essayer avec un L88.**
+
+### Réglages par le navigateur
+
+La centrale sert une page de réglages sur **http://192.168.1.210/** (port 80, le même WiFi que Rocrail ; `src/WebUi.h`). La page est dans le programme (`src/WebPage.h`) et passe par une petite API JSON (`/api/l88`, `/api/centrale`, `/api/files`, `/api/config?name=`). Elle appelle les mêmes fonctions que la console série. Première rubrique : le Link S88 ; RailCom, la protection, le courant et les locomotives suivront sur le même modèle.
+
+Les réglages sont enregistrés dans **LittleFS**, un fichier JSON par sujet dans `/config` (`src/ConfigStore.h`) : écriture dans un fichier temporaire puis renommage, numéro de version dans chaque fichier. La page liste les fichiers et permet de les télécharger (sauvegarde). Ce que la NVS contenait déjà (locomotives, compteur mfx) y reste.
+
+**Table de partitions** (`partitions.csv`) : deux emplacements de programme de 1,56 Mo et 768 Ko de LittleFS, au lieu des 1,25 Mo de la table par défaut (programme déjà à 81 %). La NVS garde sa place, donc son contenu. **Le premier téléversement après ce changement doit se faire par USB** ; LittleFS est formaté au premier démarrage.
+
 ### Retour d'information
 
 Un capteur sur un fil de voie permet aux décodeurs de répondre à la centrale. Il sert à l'**inscription des décodeurs**, reproduite d'après des relevés d'une MS2 et d'une Gleisbox Märklin au renifleur (voie et bus CAN). Comme dans le couple MS2 + Gleisbox, les rôles sont partagés : **la centrale fait le travail de la Gleisbox, et Rocrail celui de la MS2** (le maître, qui choisit les adresses et tient la liste des locomotives).
@@ -181,6 +191,29 @@ Sur la MS2, on choisit une locomotive dans la liste et on la charge (la MS2 ne l
 - La MS2 s'alimente par sa Gleisbox ; une vraie Gleisbox sur le bus exécute aussi les ordres de Rocrail (inscriptions, lectures) et y répond, parfois en même temps que la centrale. Pour les inscriptions, il vaut mieux qu'elle ne soit pas sur le bus ; sa sortie voie ne doit pas être reliée aux rails de la centrale.
 - Le journal série affiche chaque trame reçue du bus (lignes `CAN:`, sans les pings) et chaque appareil qui répond au ping ; `Message::setBusTrace(false)` les supprime. `Message::setSimulateGui(false)` et `Message::setAnswerMs2Conf(false)` rendent la main à Rocrail.
 - Avec Ethernet, `Ethernet.init(5)` prend aussi la GPIO 5 : il faut déplacer l'une des deux broches.
+
+### UID et hash de la centrale
+
+La centrale a une **UID** de 32 bits. Elle l'envoie en permanence aux décodeurs mfx avec le compteur de réinscription (Krauss 3.2.6), et la donne en réponse au ping de Rocrail. Ses trames CAN portent un **hash** calculé à partir de cette UID (protocole CAN de la CS2, § 1.2.4).
+
+**Choix de l'UID au démarrage** (`src/Centrale.h`), dans cet ordre :
+
+1. l'UID enregistrée dans la NVS (espace `centrale`, clé `uid`) ;
+2. sinon, si des locomotives sont déjà enregistrées (espace `locos`), l'ancienne UID `476BB7DC`, écrite dans le programme jusqu'ici : les locomotives restent inscrites ;
+3. sinon, `47` suivi des 3 derniers octets de l'**adresse MAC** : une UID différente par carte, sans réglage. Les 3 premiers octets de la MAC identifient le fabricant (Espressif) et sont les mêmes partout.
+
+L'UID trouvée est ensuite enregistrée. Le préfixe `47` (« G ») est celui des UID de Gleisbox. Les UID `00000000` à `0000FFFF` (identifiants des locomotives et des accessoires) et `FFFFFFFF` (non initialisée) sont refusées.
+
+**Hash.** Les 16 bits de poids fort XOR les 16 bits de poids faible de l'UID, avec les bits 7 à 9 à `110`. C'est la formule des appareils Märklin, vérifiée sur les réponses au ping d'un Link S88 (UID `53385727`, hash `231F`) et d'une passerelle S88 (`43420000`, `1B42`). Chaque trame reçue du bus ou de Rocrail est contrôlée : si un autre appareil utilise notre hash, la centrale en choisit un autre et le signale (`CAN: hash ... used by another device`). L'UID, elle, ne change pas. Cette vérification ignore :
+
+- les flux, dont le champ hash contient un numéro de paquet ou le hash du destinataire (0x1B, 0x1D, 0x21) ;
+- les réponses de Rocrail, qui peut renvoyer une demande avec le hash du demandeur.
+
+Les trames de la centrale vers le Link S88 gardent pour l'instant le hash `0300` de `wake-up-links88`, avec lequel le réveil a été relevé, en attendant l'essai avec un L88.
+
+**Changer l'UID** (une carte neuve, ou une carte qui remplace une autre et doit reprendre son UID) : commande série `Z` (UID, origine, hash, UID de l'adresse MAC), `ZMAC` (UID de l'adresse MAC), `Z47A1B2C3` (cette UID), ou rubrique « Identité sur le bus CAN » de la page web (`GET/POST /api/centrale`). La centrale redémarre alors, et **tous les décodeurs se réinscrivent**, souvent avec de nouvelles adresses.
+
+Deux cartes qui ont gardé l'ancienne UID `476BB7DC` ont la même identité : une loco qui passe de l'une à l'autre avec le même compteur croit être déjà inscrite. Sur une carte qui a peu de locomotives, `ZMAC` lui donne sa propre UID.
 
 ### Contribution
 

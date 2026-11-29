@@ -11,6 +11,8 @@
 
 #include "RxTask.h"
 #include "CanBus.h"
+#include "LinkS88.h"
+#include "Centrale.h"
 
 // Prints a frame received from the bus (pings left out: every few seconds),
 // or sent by Rocrail to the bus (prefix "Rocrail->CAN")
@@ -68,6 +70,8 @@ void rxTask(void *pvParameters)
         // Every complete frame of Rocrail: to the bus, then executed
         while (readRocrailFrame(rxBuffer, BUFFER_S))
         {
+            // Another device with our hash: a new one (CS2 CAN protocol 1.2.4)
+            Centrale::checkHash(rxBuffer, true);
             const uint8_t cmd = (uint8_t)(rxBuffer[1] >> 1);
             // Test: the requests of the MS2 are answered by the command
             // station; the answers of Rocrail (requests echoed, streams) and
@@ -101,6 +105,7 @@ void rxTask(void *pvParameters)
         {
             if (Message::busTrace())
                 traceBusFrame(busFrame);
+            Centrale::checkHash(busFrame, false);
             // Test (can2udp, option -g): an MS2 answers a ping; a CS2 GUI
             // (type FFFF) answers too, so the MS2 follows a Central Station
             const uint16_t type = (uint16_t)busFrame[11] << 8 | busFrame[12];
@@ -113,6 +118,8 @@ void rxTask(void *pvParameters)
                     Serial.println("CAN: ping answer of a CS2 GUI sent (the MS2 should follow a Central Station)");
                 told = true;
             }
+            // Link S88 (L88): wake-up and configuration, S88 events
+            LinkS88::onBusFrame(busFrame);
             sendToTcp(busFrame, sizeof(busFrame));
             Message::fromBus = true;
             Message::decodeMsg(busFrame);
@@ -120,6 +127,7 @@ void rxTask(void *pvParameters)
         }
         Message::fromBus = false;
         masterPing();
+        LinkS88::loop();
         vTaskDelay(5 / portTICK_PERIOD_MS); // Avoid busy-waiting
     }
 }
