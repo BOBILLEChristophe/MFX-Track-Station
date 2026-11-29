@@ -1249,6 +1249,43 @@ static void console()
                 Serial.println("\nK: K<bus 1>,<bus 2>,<bus 3>[,<cycle ms>], e.g. K1,0,1 or K1,0,1,10");
             LinkS88::printStatus();
         }
+        else if (c == 'Z')
+        {
+            // UID of the command station: Z = show; ZMAC = UID of the MAC
+            // address; Z<8 hex digits> = this UID (Z47A1B2C3). Stored in the
+            // NVS, then restart: every decoder registers again.
+            vTaskDelay(pdMS_TO_TICKS(50));
+            char arg[12];
+            uint8_t n = 0;
+            while (Serial.available() > 0 && n < sizeof(arg) - 1 && isalnum(Serial.peek()))
+                arg[n++] = (char)toupper(Serial.read());
+            arg[n] = 0;
+            if (n == 0)
+            {
+                Serial.printf("\nUID %08lX (%s), CAN hash %04X, %u hash change(s); UID of the MAC address: %08lX\n",
+                              (unsigned long)Centrale::gUid(), Centrale::uidSourceName(), Centrale::hash(),
+                              Centrale::hashChanges(), (unsigned long)Centrale::macUid());
+                Serial.println("Z: ZMAC = UID of the MAC address, Z<8 hex digits> = this UID (every decoder registers again)");
+            }
+            else
+            {
+                char *end = nullptr;
+                const uint32_t uid = strcmp(arg, "MAC") == 0 ? Centrale::macUid() : (uint32_t)strtoul(arg, &end, 16);
+                if (end != nullptr && (*end != 0 || n != 8))
+                    Serial.println("\nZ: 8 hexadecimal digits expected (Z47A1B2C3), or ZMAC");
+                else if (uid == Centrale::gUid())
+                    Serial.printf("\nZ: the UID is already %08lX\n", (unsigned long)uid);
+                else if (!Centrale::setUid(uid))
+                    Serial.println("\nZ: UID not valid (00000000 to 0000FFFF and FFFFFFFF are reserved) or not stored");
+                else
+                {
+                    Serial.printf("\nUID %08lX stored, restart: every decoder registers again...\n", (unsigned long)uid);
+                    Serial.flush();
+                    vTaskDelay(pdMS_TO_TICKS(500));
+                    ESP.restart();
+                }
+            }
+        }
         else if (c == '?')
             Serial.printf("\nCommands: R = re-registration of every decoder (counter %u -> %u, restart), "
                           "V = verify every declared locomotive, L = list the locomotives (mfx, DCC, MM), G = polarity of the MM pulses (test), C = read the configurations again (C404: one locomotive), "
@@ -1256,7 +1293,7 @@ static void console()
                           "N<address>[,n] = test bench, n reads of the name (N404,10), "
                           "S<UID>[,n[,pause]] = test bench, n search questions with the whole UID, pause in ms after each (SF9E610E0,50,150), "
                           "T<UID>[,1] = test bench, search questions for every count (,1: other bits at 1), "
-                          "F<us> = flip before the answer window (F2 default, F0 none), A = pulse after 0011 when already at the window level, as the Gleisbox (on/off), I<us> = length of this pulse (I10 default), B<addr>,<new> = move a locomotive to another address (test), Q = stop/restart the refresh of the locomotives (test), X<addr>[,rounds,per] = scenario: verifies with the refresh on and off in turn, Y<addr>[,rounds,per] = the same without and with the pause after the frames, H = pause after the frames (on/off), W = RailCom cutout (on/off, board proto 2), U<us> = latency of the cutout (U3 default), P = state of the hardware protection (board proto 2), K[b1,b2,b3[,ms]] = Link S88: number of S88 modules on its buses 1, 2, 3 and cycle time (K1,0,1,10), K alone = state, E = erase the locomotives in memory (counter + 1, restart), ? = help\n",
+                          "F<us> = flip before the answer window (F2 default, F0 none), A = pulse after 0011 when already at the window level, as the Gleisbox (on/off), I<us> = length of this pulse (I10 default), B<addr>,<new> = move a locomotive to another address (test), Q = stop/restart the refresh of the locomotives (test), X<addr>[,rounds,per] = scenario: verifies with the refresh on and off in turn, Y<addr>[,rounds,per] = the same without and with the pause after the frames, H = pause after the frames (on/off), W = RailCom cutout (on/off, board proto 2), U<us> = latency of the cutout (U3 default), P = state of the hardware protection (board proto 2), K[b1,b2,b3[,ms]] = Link S88: number of S88 modules on its buses 1, 2, 3 and cycle time (K1,0,1,10), K alone = state, Z = UID of the command station (ZMAC: from the MAC address, Z<8 hex digits>: given; restart), E = erase the locomotives in memory (counter + 1, restart), ? = help\n",
                           Centrale::counter(), Centrale::counter() + 1);
     }
 }

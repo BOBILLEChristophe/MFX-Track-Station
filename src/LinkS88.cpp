@@ -18,7 +18,9 @@ namespace LinkS88
     static const uint8_t CMD_BOOTLOADER = 0x1B;
     static const uint8_t SUB_CONFIG = 0x0B;   // system: configuration value
     static const uint8_t SUB_IDENT = 0x0C;    // system: device identifier
-    static const uint16_t HASH = 0x0300;      // as wake-up-links88
+    // As wake-up-links88 (tested with a L88), not the hash of the command
+    // station (Centrale::hash()): kept until the L88 is tested with it
+    static const uint16_t HASH = 0x0300;
     static const uint16_t L88_UID_HIGH = 0x5338; // "S8"
     static const uint32_t SEARCH_MS = 10000;
     static const uint32_t GAP_MS = 10;
