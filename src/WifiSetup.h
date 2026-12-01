@@ -16,7 +16,11 @@
    by default: a phone or a computer connects to it and opens
    http://192.168.4.1/ to enter the network (section "Réseau WiFi").
    Meanwhile the command station tries the WiFi of the house again every
-   2 minutes; once connected, the access point closes (when nobody uses it).
+   2 minutes; once connected, the access point closes. While a client is
+   on the access point, the retry happens only if a short scan (about 2 s)
+   sees the network: a computer that joined the access point by itself
+   (it knows it from an earlier visit) does not block the return to the
+   house network any more.
    The same if the WiFi of the house is lost for 30 s while running.
 
    Name on the network (mDNS): http://mfx-track-station.local/ by default.
@@ -58,4 +62,9 @@ namespace WifiSetup
 
     // Console: state on one line
     void printStatus();
+
+    // Address of the page now: on the house network, else of the access point
+    String address();
+    // Name on the network (http://<name>.local/)
+    String hostname();
 }
