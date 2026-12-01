@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MFX Track Station · Réglages</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <h1>MFX Track Station</h1>
+    <p>Réglages de la centrale</p>
+  </div>
+
+  <div class="card" id="l88">
+    <h2>Link S88 (L88 60883)</h2>
+    <div class="l88head"><span class="badge off" id="lstate">absent</span><span class="ident" id="lident">recherche du L88…</span></div>
+    <div class="progress" id="lprog" hidden><i id="lbar" style="width:0"></i></div>
+    <p class="hint">La centrale réveille le L88, lit la description de ses réglages (le L88 la fournit lui-même), puis lui renvoie
+      les réglages qu'elle garde : un L88 remplacé ou réinitialisé les retrouve. Lecture 5 s après sa mise sous tension.</p>
+
+    <h3>Réglages</h3>
+    <table><thead><tr><th>Réglage</th><th>Valeur</th><th></th><th></th></tr></thead><tbody id="lrows">
+      <tr><td colspan="4" class="hint">Réglages lus dans le L88 dès qu'il est présent.</td></tr></tbody></table>
+    <div class="actions"><button id="lreload" class="ghost">Relire le L88</button><div class="msg" id="lmsg"></div></div>
+
+    <h3>Identifiant</h3>
+    <p class="hint">Numéro d'appareil de ses contacts dans Rocrail. 0 : automatique (dernier octet de son UID). À changer pour garder
+      le numéro d'un L88 remplacé.</p>
+    <div class="grid">
+      <div><label>Identifiant<small id="lidhint">0 à 65535</small></label><input id="lid" type="number" min="0" max="65535"></div>
+    </div>
+    <div class="actions"><button id="lidsave">Enregistrer l'identifiant</button><div class="msg" id="lidmsg"></div></div>
+
+    <h3>Contacts</h3>
+    <p class="hint">Entrées du L88 : 1 à 16. Bus 1 : à partir de 1001, bus 2 : 2001, bus 3 : 3001, 16 par module. Vert : occupé.</p>
+    <div id="lcontacts"><p class="hint">Aucun contact vu pour l'instant.</p></div>
+
+    <h3>Derniers événements</h3>
+    <div class="log" id="llog">aucun</div>
+  </div>
+
+  <div class="card" id="net">
+    <h2>Réseau WiFi</h2>
+    <p class="hint">Réseau de la maison, celui de Rocrail. Si la centrale ne le trouve pas en 15 s au démarrage, ou le perd 30 s,
+      elle ouvre son propre point d'accès : connectez-vous-y, puis ouvrez <b>http://192.168.4.1/</b> pour régler le réseau ici.
+      Elle réessaie le réseau de la maison toutes les 2 minutes. Après l'enregistrement, la centrale redémarre.</p>
+    <div class="state">
+      <div class="tile"><span>Connexion</span><b id="nstate">–</b><span id="nsig"></span></div>
+      <div class="tile"><span>Point d'accès</span><b id="nap">–</b><span id="napi"></span></div>
+      <div class="tile"><span>Nom sur le réseau</span><b id="nhost">–</b><span id="nmac"></span></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label>Réseau (SSID)</label><input id="ssid" type="text" maxlength="32" list="ssids"><datalist id="ssids"></datalist></div>
+      <div><label>Mot de passe<small id="pwhint">8 à 63 caractères</small></label><input id="pw" type="password" maxlength="63" autocomplete="new-password"></div>
+    </div>
+    <label class="check"><input id="dhcp" type="checkbox"> Adresse automatique (DHCP)</label>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Adresse IP<small>celle que Rocrail utilise</small></label><input id="ip" type="text"></div>
+      <div><label>Passerelle</label><input id="gw" type="text"></div>
+      <div><label>Masque</label><input id="mask" type="text"></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Nom sur le réseau<small>http://&lt;nom&gt;.local/</small></label><input id="host" type="text" maxlength="32"></div>
+      <div><label>Mot de passe du point d'accès<small id="aphint">vide : inchangé</small></label><input id="appw" type="password" maxlength="63" autocomplete="new-password"></div>
+    </div>
+    <div class="actions">
+      <button id="nsave">Enregistrer et redémarrer</button>
+      <button id="nscan" class="ghost">Chercher les réseaux</button>
+      <div class="msg" id="nmsg"></div>
+    </div>
+  </div>
+
+  <div class="card" id="central">
+    <h2>Identité sur le bus CAN</h2>
+    <p class="hint">UID de la centrale, diffusée aux décodeurs mfx, et hash de ses trames CAN, calculé à partir de l'UID.
+      Changer l'UID fait réinscrire tous les décodeurs, souvent avec de nouvelles adresses : à ne faire que sur une carte neuve
+      ou pour reprendre l'UID d'une carte remplacée.</p>
+    <div class="state">
+      <div class="tile"><span>UID</span><b id="uid">–</b><span id="usrc"></span></div>
+      <div class="tile"><span>Hash CAN</span><b id="hash">–</b><span id="hchg"></span></div>
+      <div class="tile"><span>UID de l'adresse MAC</span><b id="muid">–</b></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div><label>Nouvelle UID<small>8 chiffres hexadécimaux, ex. 47A1B2C3</small></label><input id="nuid" type="text" maxlength="8"></div>
+    </div>
+    <div class="actions">
+      <button id="setuid" class="ghost">Enregistrer cette UID</button>
+      <button id="macuid" class="ghost">Prendre l'UID de l'adresse MAC</button>
+      <div class="msg" id="umsg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fichiers de configuration</h2>
+    <p class="hint" id="fsinfo">Mémoire LittleFS de l'ESP32.</p>
+    <table><thead><tr><th>Fichier</th><th>Taille</th><th></th></tr></thead><tbody id="files"></tbody></table>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
