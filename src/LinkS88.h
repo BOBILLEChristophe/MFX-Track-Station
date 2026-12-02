@@ -47,8 +47,12 @@
    3001-3496 bus 3, 16 per module in the order of the chain. Like every
    frame of the bus, they go to Rocrail (RxTask).
 
-   Hardware: the L88 on the mini-DIN 7 socket J9, 12 V on pin 1 (board
-   proto 2: +12V_BUS planned), and the ground of its first S88 module tied
+   Hardware: the L88 on the mini-DIN 7 socket J9, 18 to 19 V DC on pin 1
+   (the power supply of the command station, through the fuse F2, as on a
+   Märklin layout: "at least 18 V to 19 V DC", Märklin Magazin 06/2021;
+   its 5 V / 12 V switch is the supply of its S88 modules, made by the
+   L88 itself; it ran with 12 V on the bench, under-supplied), and the
+   ground of its first S88 module tied
    to the track rail 0.
 
    File /config/l88.json:
