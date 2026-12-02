@@ -395,8 +395,9 @@ static void sendBind(Loco *l, bool verify = true)
    E : erase the locomotives in memory (LocoStore); the counter is raised
        and the command station restarts, so that every decoder registers
        again.
-   K : Link S88 (L88): state; K1,0,1[,10] = number of S88 modules on its
-       buses 1, 2 (RJ45) and 3 (6 pins), and cycle time in ms (LinkS88.h).
+   K : Link S88 (L88): state and its settings; K1,0,1[,10] = number of S88
+       modules on its buses 1, 2 (RJ45) and 3 (6 pins), and cycle time in
+       ms (LinkS88.h). Every setting: web page.
    ? : this help.
 */
 static void verifyAll()
@@ -1217,11 +1218,12 @@ static void console()
         }
         else if (c == 'K')
         {
-            // Link S88 (L88): K = state; K<b1>,<b2>,<b3>[,<ms>] = number of
-            // S88 modules on the buses 1, 2 (RJ45), 3 (6 pins) and cycle time
-            // (K1,0,1 or K1,0,1,10), kept in LittleFS (/config/l88.json)
+            // Link S88 (L88): K = state and settings read in the L88;
+            // K<b1>,<b2>,<b3>[,<ms>] = number of S88 modules on the buses 1,
+            // 2 (RJ45), 3 (6 pins), and cycle time of every bus (without it:
+            // unchanged), kept in LittleFS (/config/l88.json) and sent
             vTaskDelay(pdMS_TO_TICKS(50));
-            uint16_t v[4] = {0, 0, 0, 100};
+            uint16_t v[4] = {0, 0, 0, 0};
             uint8_t n = 0;
             bool digits = false;
             while (Serial.available() > 0 && n < 4)
