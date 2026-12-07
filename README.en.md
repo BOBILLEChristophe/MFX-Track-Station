@@ -51,8 +51,8 @@ The pins of the board are in `src/Board.h`. The default environment (`esp32dev`)
 | Function | GPIO | Note |
 |---|---|---|
 | IN1 / IN2 of the L6203 | 19 / 18 | through the AND gates of the SN74HCT08N |
-| ENABLE of the L6203 | 13 | through R43, forced to 0 by the hardware protection |
-| Current measurement | 36 | shunt 0.25 Ω, R7 + C46; 575 mV/A and threshold 3 A, to be calibrated |
+| ENABLE of the L6203 | 13 | through R20, forced to 0 by the hardware protection |
+| Current measurement | 36 | shunt 0.11 Ω (R10 // R11), R14 + C1; 253 mV/A and threshold 3 A, to be calibrated; hardware protection at 4.06 A |
 | mfx feedback (comparator) | 32 | |
 | CAN bus RX / TX | 4 / 5 | |
 | RailCom cutout (CUTOUT_GATE) | 14 | 0 = both half-bridges to ground |
