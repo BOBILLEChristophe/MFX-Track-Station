@@ -195,6 +195,7 @@ namespace WebUi
         sServer.onNotFound([] { sendError(404, "introuvable"); });
         sServer.begin();
         xTaskCreatePinnedToCore(task, "Web", 6 * 1024, NULL, 1, NULL, 0);
-        Serial.println("Web: settings on http://<IP>/ (port 80)");
+        Serial.printf("Web: settings on http://%s/ and http://%s.local/ (port 80)\n",
+                      WifiSetup::address().c_str(), WifiSetup::hostname().c_str());
     }
 }

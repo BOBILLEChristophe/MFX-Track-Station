@@ -12,7 +12,8 @@
          . the hardware overcurrent protection (LM393 + 74HC74 latch):
            TRK_RST (GPIO 23) clears / arms the latch, FAULT (GPIO 39)
            reads it (Centrale.h);
-         . the shunt R6 // R50 = 0.25 ohm (current measurement, CurrentMonitor.h).
+         . the shunt R10 // R11 = 0.11 ohm (2 x 0.22 ohm, current
+           measurement, CurrentMonitor.h).
 
    GPIO_NUM_NC: not on this board (the matching function is off).
 
@@ -25,22 +26,23 @@
 #if defined(BOARD_PROTO2)
 
 #define BOARD_NAME "proto 2 (KiCad)"
-static const gpio_num_t IN1_PIN = GPIO_NUM_19;             // TRK_IN1 -> U11 (AND) -> IN1 of the L6203
-static const gpio_num_t IN2_PIN = GPIO_NUM_18;             // TRK_IN2 -> U11 (AND) -> IN2 of the L6203
-static const gpio_num_t EN_PIN = GPIO_NUM_13;              // TRK_EN -> R43 -> ENABLE of the L6203
-static const gpio_num_t CURRENT_PIN = GPIO_NUM_36;         // I_ADC (R7 + C46)
-static const gpio_num_t FEEDBACK_PIN_BOARD = GPIO_NUM_32;  // FB_OUT, comparator MCP6541
+static const gpio_num_t IN1_PIN = GPIO_NUM_19;             // TRK_IN1 -> IC1 (AND) -> IN1 of the L6203
+static const gpio_num_t IN2_PIN = GPIO_NUM_18;             // TRK_IN2 -> IC1 (AND) -> IN2 of the L6203
+static const gpio_num_t EN_PIN = GPIO_NUM_13;              // TRK_EN -> R20 -> ENABLE of the L6203 (R21 to GND)
+static const gpio_num_t CURRENT_PIN = GPIO_NUM_36;         // I_ADC (R14 + C1)
+static const gpio_num_t FEEDBACK_PIN_BOARD = GPIO_NUM_32;  // FB_OUT, comparator MCP6541 (IC3)
 static const gpio_num_t CAN_RX_PIN = GPIO_NUM_4;
 static const gpio_num_t CAN_TX_PIN = GPIO_NUM_5;
 static const gpio_num_t CUTOUT_PIN = GPIO_NUM_14;          // CUTOUT_GATE: 0 = both half-bridges low (RailCom)
 static const gpio_num_t TRK_RST_PIN = GPIO_NUM_23;         // CLR of the 74HC74: 0 = latch cleared, 1 = armed
 static const gpio_num_t FAULT_PIN = GPIO_NUM_39;           // Q of the 74HC74: 1 = overcurrent latched
 static const gpio_num_t SCOPE_PIN = GPIO_NUM_16;           // free pin for an oscilloscope (25 is S88 PS here)
-// Current measurement: 0.25 ohm, i.e. half of the 1150 mV/A measured on the
-// prototype with 0.5 ohm (branch courant, 12 Nov 2026). To be calibrated on
-// the board as on the prototype. Software threshold under the hardware one
-// (4.1 A, LM393), and under the saturation of the measurement.
-#define BOARD_CURRENT_MV_PER_A 575
+// Current measurement: shunt R10 // R11 = 0.11 ohm, i.e. 1150 mV/A measured
+// on the prototype with 0.5 ohm (branch courant, 12 Nov 2026) x 0.11 / 0.5.
+// To be calibrated on the board as on the prototype. Software threshold
+// under the hardware one (LM393 IC6: 0.447 V / 0.11 ohm = 4.06 A), and under
+// the saturation of the measurement.
+#define BOARD_CURRENT_MV_PER_A 253
 #define BOARD_MAX_CURRENT_MA 3000
 
 #else
