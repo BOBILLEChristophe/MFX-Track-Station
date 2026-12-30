@@ -43,6 +43,7 @@ namespace WifiSetup
 
     static Settings sSet;                  // in use (read by the watch task)
     static SemaphoreHandle_t sMutex = nullptr;
+    static SemaphoreHandle_t sScanMutex = nullptr; // one scan at a time (web page / watch task)
     static bool sFromFile = false;         // false: secrets.h or nothing
     static volatile bool sApOn = false;
     static String sApName;
@@ -51,6 +52,21 @@ namespace WifiSetup
     static uint32_t sTryStart = 0;         // retry in progress since (ms), 0: none
 
     static void lock() { xSemaphoreTake(sMutex, portMAX_DELAY); }
+
+    // Is this network in range? Short scan (about 2 s): the clients of the
+    // access point lose it for this time only, unlike a connection attempt
+    // that keeps hopping from channel to channel.
+    static bool visible(const String &ssid)
+    {
+        xSemaphoreTake(sScanMutex, portMAX_DELAY);
+        const int n = WiFi.scanNetworks(false, false);
+        bool found = false;
+        for (int i = 0; i < n && !found; i++)
+            found = WiFi.SSID(i) == ssid;
+        WiFi.scanDelete();
+        xSemaphoreGive(sScanMutex);
+        return found;
+    }
     static void unlock() { xSemaphoreGive(sMutex); }
 
     static bool validHostname(const String &h)
@@ -182,12 +198,13 @@ namespace WifiSetup
             const bool someone = WiFi.softAPgetStationNum() > 0;
             if (connected)
             {
+                // Network of the house back: the access point closes, even
+                // with a client (a computer or phone that joined it by
+                // itself goes back to the house network, where the page is
+                // at http://<name>.local/)
                 sTryStart = 0;
-                if (!someone) // nobody on the access point: it closes
-                {
-                    stopAp();
-                    sLostSince = 0;
-                }
+                stopAp();
+                sLostSince = 0;
                 continue;
             }
             if (sTryStart != 0 && now - sTryStart > CONNECT_MS)
@@ -195,16 +212,21 @@ namespace WifiSetup
                 WiFi.disconnect(false, false); // stop trying until the next retry
                 sTryStart = 0;
             }
-            // Retry, unless someone is using the access point (the retry
-            // would disturb it) or there is no network to try
+            // Retry every RETRY_MS. With a client on the access point, only
+            // if a short scan sees the network: a blind attempt would cut
+            // the client for 15 s each time, and a computer that joined the
+            // access point by itself would block the retries for ever.
             lock();
             const String target = sSet.ssid;
             unlock();
-            if (sTryStart == 0 && !someone && target.length() && now - sLastTry > RETRY_MS)
+            if (sTryStart == 0 && target.length() && now - sLastTry > RETRY_MS)
             {
                 sLastTry = now;
-                sTryStart = now;
-                Serial.printf("WiFi: trying \"%s\" again\n", target.c_str());
+                if (someone && !visible(target))
+                    continue;
+                sTryStart = millis();
+                Serial.printf("WiFi: trying \"%s\" again%s\n", target.c_str(),
+                              someone ? " (seen by a scan)" : "");
                 beginStation();
             }
         }
@@ -213,6 +235,7 @@ namespace WifiSetup
     void setup()
     {
         sMutex = xSemaphoreCreateMutex();
+        sScanMutex = xSemaphoreCreateMutex();
         load();
         char name[32];
         snprintf(name, sizeof(name), "MFX-Track-Station-%04X", (unsigned)(Centrale::gUid() & 0xFFFF));
@@ -365,6 +388,7 @@ namespace WifiSetup
 
     void scan(JsonArray out)
     {
+        xSemaphoreTake(sScanMutex, portMAX_DELAY);
         const int n = WiFi.scanNetworks(false, false);
         for (int i = 0; i < n; i++)
         {
@@ -388,6 +412,7 @@ namespace WifiSetup
             o["open"] = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
         }
         WiFi.scanDelete();
+        xSemaphoreGive(sScanMutex);
     }
 
     String publicJson()
@@ -412,5 +437,20 @@ namespace WifiSetup
         if (sApOn)
             Serial.printf("WiFi: access point \"%s\" open, http://%s/, %u client(s)\n", sApName.c_str(),
                           WiFi.softAPIP().toString().c_str(), WiFi.softAPgetStationNum());
+    }
+
+    String address()
+    {
+        if (WiFi.status() == WL_CONNECTED)
+            return WiFi.localIP().toString();
+        return sApOn ? WiFi.softAPIP().toString() : String("0.0.0.0");
+    }
+
+    String hostname()
+    {
+        lock();
+        const String h = sSet.hostname;
+        unlock();
+        return h;
     }
 }
