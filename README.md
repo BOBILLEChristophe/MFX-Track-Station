@@ -51,8 +51,8 @@ Les broches de la carte sont dans `src/Board.h`. L'environnement par défaut (`e
 | Fonction | GPIO | Remarque |
 |---|---|---|
 | IN1 / IN2 du L6203 | 19 / 18 | par les portes ET du SN74HCT08N |
-| ENABLE du L6203 | 13 | par R43, forcé à 0 par la protection matérielle |
-| Mesure du courant | 36 | shunt 0,25 Ω, R7 + C46 ; 575 mV/A et seuil 3 A à étalonner |
+| ENABLE du L6203 | 13 | par R20, forcé à 0 par la protection matérielle |
+| Mesure du courant | 36 | shunt 0,11 Ω (R10 // R11), R14 + C1 ; 253 mV/A et seuil 3 A à étalonner ; protection matérielle à 4,06 A |
 | Retour mfx (comparateur) | 32 | |
 | Bus CAN RX / TX | 4 / 5 | |
 | Coupure RailCom (CUTOUT_GATE) | 14 | 0 = les deux demi-ponts à la masse |
