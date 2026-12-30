@@ -29,6 +29,7 @@ namespace
     bool sFirst = true;
 
     bool hasBus() { return S88_PS_PIN != GPIO_NUM_NC; }
+    uint64_t mask(gpio_num_t pin) { return pin == GPIO_NUM_NC ? 0 : 1ULL << (int)pin; }
 
     bool isOn(uint16_t i) { return sState[i >> 3] & (1 << (i & 7)); }
     void setBit(uint16_t i, bool on)
@@ -118,14 +119,14 @@ void S88Bus::setup()
     if (!hasBus())
         return;
     gpio_config_t o = {};
-    o.pin_bit_mask = (1ULL << S88_PS_PIN) | (1ULL << S88_CLK_PIN) | (1ULL << S88_RST_PIN);
+    o.pin_bit_mask = mask(S88_PS_PIN) | mask(S88_CLK_PIN) | mask(S88_RST_PIN);
     o.mode = GPIO_MODE_OUTPUT;
     gpio_config(&o);
     gpio_set_level(S88_PS_PIN, 0);
     gpio_set_level(S88_CLK_PIN, 0);
     gpio_set_level(S88_RST_PIN, 0);
     gpio_config_t i = {};
-    i.pin_bit_mask = 1ULL << S88_DATA_PIN;
+    i.pin_bit_mask = mask(S88_DATA_PIN);
     i.mode = GPIO_MODE_INPUT; // pull-down R27 (100k) on the isolated side
     gpio_config(&i);
     load();
