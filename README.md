@@ -51,8 +51,8 @@ Les broches de la carte sont dans `src/Board.h`. L'environnement par défaut (`e
 | Fonction | GPIO | Remarque |
 |---|---|---|
 | IN1 / IN2 du L6203 | 19 / 18 | par les portes ET du SN74HCT08N |
-| ENABLE du L6203 | 13 | par R43, forcé à 0 par la protection matérielle |
-| Mesure du courant | 36 | shunt 0,25 Ω, R7 + C46 ; 575 mV/A et seuil 3 A à étalonner |
+| ENABLE du L6203 | 13 | par R20, forcé à 0 par la protection matérielle |
+| Mesure du courant | 36 | shunt 0,11 Ω (R10 // R11), R14 + C1 ; 253 mV/A et seuil 3 A à étalonner ; protection matérielle à 4,06 A |
 | Retour mfx (comparateur) | 32 | |
 | Bus CAN RX / TX | 4 / 5 | |
 | Coupure RailCom (CUTOUT_GATE) | 14 | 0 = les deux demi-ponts à la masse |
@@ -156,7 +156,7 @@ Le réseau se règle sur la page web, rubrique **« Réseau WiFi »** (`src/Wifi
 
 Les réglages sont enregistrés dans `/config/network.json`, puis la centrale redémarre. Le mot de passe du WiFi n'est jamais renvoyé par la page, ni par le téléchargement des fichiers de configuration.
 
-**Point d'accès de secours.** Si la centrale ne trouve pas le réseau en 15 s au démarrage, ou le perd 30 s pendant le fonctionnement, elle ouvre son propre point d'accès **« MFX-Track-Station-XXXX »** (XXXX : fin de son UID), mot de passe **`mfxtrack`**. Connectez-y un téléphone ou un ordinateur, puis ouvrez **http://192.168.4.1/** pour régler le réseau. Pendant ce temps, la centrale réessaie le réseau de la maison toutes les 2 minutes, sauf quand quelqu'un est connecté au point d'accès, pour ne pas le déranger. Une fois le réseau retrouvé, le point d'accès se ferme. La voie, la MS2 sur le bus CAN et le L88 fonctionnent sans réseau ; Rocrail peut aussi se connecter au point d'accès (192.168.4.1, port 15731). Commande série `J` : état du WiFi et du point d'accès.
+**Point d'accès de secours.** Si la centrale ne trouve pas le réseau en 15 s au démarrage, ou le perd 30 s pendant le fonctionnement, elle ouvre son propre point d'accès **« MFX-Track-Station-XXXX »** (XXXX : fin de son UID), mot de passe **`mfxtrack`**. Connectez-y un téléphone ou un ordinateur, puis ouvrez **http://192.168.4.1/** pour régler le réseau. Pendant ce temps, la centrale réessaie le réseau de la maison toutes les 2 minutes. Si un appareil est connecté au point d'accès, elle fait d'abord une courte recherche des réseaux (2 s environ) et ne réessaie que si celui de la maison est revenu : un ordinateur qui s'est connecté tout seul au point d'accès (il le connaît d'une visite précédente) ne la bloque plus. Une fois le réseau retrouvé, le point d'accès se ferme, et la page est de nouveau sur `http://mfx-track-station.local/`. La voie, la MS2 sur le bus CAN et le L88 fonctionnent sans réseau ; Rocrail peut aussi se connecter au point d'accès (192.168.4.1, port 15731). Commande série `J` : état du WiFi et du point d'accès.
 
 **`src/secrets.h`** devient facultatif. Une copie de `src/secrets.h.example` avec le nom et le mot de passe de votre réseau sert tant qu'aucun réseau n'est réglé sur la page. Ce fichier est ignoré par Git : votre mot de passe ne part jamais sur GitHub. Sans lui, la centrale démarre directement sur son point d'accès.
 

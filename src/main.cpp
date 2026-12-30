@@ -40,6 +40,7 @@
 #include "LinkS88.h"
 #include "ConfigStore.h"
 #include "WebUi.h"
+#include "Display.h"
 
 // Central system ID used for identification
 
@@ -203,6 +204,9 @@ void setup()
   Serial.printf("\nBoard     :    %s", BOARD_NAME);
   Serial.printf("\nCore      :    Arduino %d.%d.%d, ESP-IDF %s\n\n", ESP_ARDUINO_VERSION_MAJOR, ESP_ARDUINO_VERSION_MINOR,
                 ESP_ARDUINO_VERSION_PATCH, esp_get_idf_version());
+
+  // OLED screen (U3): address on the network (Display.h)
+  Display::setup();
 
   // Create MFX message queue (10 * 'BUFFER_SIZE'(100) octets)
   mfxQueue = xQueueCreate(10, BUFFER_SIZE);
