@@ -30,7 +30,7 @@ namespace
 
     bool hasBus() { return S88_PS_PIN != GPIO_NUM_NC; }
 
-    bool bit(uint16_t i) { return sState[i >> 3] & (1 << (i & 7)); }
+    bool isOn(uint16_t i) { return sState[i >> 3] & (1 << (i & 7)); }
     void setBit(uint16_t i, bool on)
     {
         if (on)
@@ -76,7 +76,7 @@ namespace
                 out(S88_CLK_PIN, 0);
             }
             const bool on = gpio_get_level(S88_DATA_PIN);
-            if (on != bit(i) || (sFirst && on))
+            if (on != isOn(i) || (sFirst && on))
             {
                 const uint32_t held = now - sChanged[i];
                 setBit(i, on);
@@ -160,7 +160,7 @@ void S88Bus::printStatus()
                   (unsigned long)sCycles, (unsigned long)sEvents);
     bool any = false;
     for (uint16_t i = 0; i < sModules * 16; i++)
-        if (bit(i))
+        if (isOn(i))
         {
             Serial.printf(" %u", i + 1);
             any = true;
