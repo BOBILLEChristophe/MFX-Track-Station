@@ -41,6 +41,7 @@
 #include "ConfigStore.h"
 #include "WebUi.h"
 #include "Display.h"
+#include "S88Bus.h"
 
 // Central system ID used for identification
 
@@ -303,6 +304,9 @@ void setup()
   // station, as a CS2/CS3 does (number of S88 modules: serial command K or
   // web page, /config/l88.json)
   LinkS88::setup();
+
+  // S88 bus of the board (J5, board proto 2): serial command s<n>
+  S88Bus::setup();
 
   xTaskCreatePinnedToCore(currentMonitorTask, "CurrentMonitorTask", 4 * 1024, &mainMonitor, 9, NULL, 0);
   xTaskCreatePinnedToCore(currentDisplayTask, "CurrentDisplayTask", 4 * 1024, &mainMonitor, 1, NULL, 0);

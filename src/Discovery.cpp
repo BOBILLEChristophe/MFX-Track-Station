@@ -16,6 +16,7 @@
 #include "LocoStore.h"
 #include "RailCom.h"
 #include "LinkS88.h"
+#include "S88Bus.h"
 #include "DccPacket.h"
 #include "DccLocos.h"
 #include "MmLocos.h"
@@ -395,8 +396,9 @@ static void sendBind(Loco *l, bool verify = true)
    E : erase the locomotives in memory (LocoStore); the counter is raised
        and the command station restarts, so that every decoder registers
        again.
-   K : Link S88 (L88): state; K1,0,1[,10] = number of S88 modules on its
-       buses 1, 2 (RJ45) and 3 (6 pins), and cycle time in ms (LinkS88.h).
+   K : Link S88 (L88): state and its settings; K1,0,1[,10] = number of S88
+       modules on its buses 1, 2 (RJ45) and 3 (6 pins), and cycle time in
+       ms (LinkS88.h). Every setting: web page.
    ? : this help.
 */
 static void verifyAll()
@@ -1215,13 +1217,26 @@ static void console()
                               Centrale::protectionTripped() ? "overcurrent latched" : "no fault",
                               Centrale::power() ? "on" : "off", Centrale::overload() ? ", overload" : "");
         }
+        else if (c == 's')
+        {
+            // S88 bus of the board (J5): s = state; s<n> = number of modules
+            // (0 to 31, 0 = off), kept in LittleFS (/config/s88.json)
+            vTaskDelay(pdMS_TO_TICKS(50));
+            int n = -1;
+            while (Serial.available() > 0 && isdigit(Serial.peek()))
+                n = (n < 0 ? 0 : n * 10) + (Serial.read() - '0');
+            if (n >= 0 && !S88Bus::setModules((uint8_t)(n > 255 ? 255 : n)))
+                Serial.println("S88 bus: 0 to 31 modules, board proto 2 only");
+            S88Bus::printStatus();
+        }
         else if (c == 'K')
         {
-            // Link S88 (L88): K = state; K<b1>,<b2>,<b3>[,<ms>] = number of
-            // S88 modules on the buses 1, 2 (RJ45), 3 (6 pins) and cycle time
-            // (K1,0,1 or K1,0,1,10), kept in LittleFS (/config/l88.json)
+            // Link S88 (L88): K = state and settings read in the L88;
+            // K<b1>,<b2>,<b3>[,<ms>] = number of S88 modules on the buses 1,
+            // 2 (RJ45), 3 (6 pins), and cycle time of every bus (without it:
+            // unchanged), kept in LittleFS (/config/l88.json) and sent
             vTaskDelay(pdMS_TO_TICKS(50));
-            uint16_t v[4] = {0, 0, 0, 100};
+            uint16_t v[4] = {0, 0, 0, 0};
             uint8_t n = 0;
             bool digits = false;
             while (Serial.available() > 0 && n < 4)
@@ -1298,7 +1313,7 @@ static void console()
                           "N<address>[,n] = test bench, n reads of the name (N404,10), "
                           "S<UID>[,n[,pause]] = test bench, n search questions with the whole UID, pause in ms after each (SF9E610E0,50,150), "
                           "T<UID>[,1] = test bench, search questions for every count (,1: other bits at 1), "
-                          "F<us> = flip before the answer window (F2 default, F0 none), A = pulse after 0011 when already at the window level, as the Gleisbox (on/off), I<us> = length of this pulse (I10 default), B<addr>,<new> = move a locomotive to another address (test), Q = stop/restart the refresh of the locomotives (test), X<addr>[,rounds,per] = scenario: verifies with the refresh on and off in turn, Y<addr>[,rounds,per] = the same without and with the pause after the frames, H = pause after the frames (on/off), W = RailCom cutout (on/off, board proto 2), U<us> = latency of the cutout (U3 default), P = state of the hardware protection (board proto 2), K[b1,b2,b3[,ms]] = Link S88: number of S88 modules on its buses 1, 2, 3 and cycle time (K1,0,1,10), K alone = state, J = state of the WiFi and of the access point, Z = UID of the command station (ZMAC: from the MAC address, Z<8 hex digits>: given; restart), E = erase the locomotives in memory (counter + 1, restart), ? = help\n",
+                          "F<us> = flip before the answer window (F2 default, F0 none), A = pulse after 0011 when already at the window level, as the Gleisbox (on/off), I<us> = length of this pulse (I10 default), B<addr>,<new> = move a locomotive to another address (test), Q = stop/restart the refresh of the locomotives (test), X<addr>[,rounds,per] = scenario: verifies with the refresh on and off in turn, Y<addr>[,rounds,per] = the same without and with the pause after the frames, H = pause after the frames (on/off), W = RailCom cutout (on/off, board proto 2), U<us> = latency of the cutout (U3 default), P = state of the hardware protection (board proto 2), K[b1,b2,b3[,ms]] = Link S88: number of S88 modules on its buses 1, 2, 3 and cycle time (K1,0,1,10), K alone = state, s<n> = S88 bus of the board: number of modules (s1; s0 = off), s alone = state and contacts on, J = state of the WiFi and of the access point, Z = UID of the command station (ZMAC: from the MAC address, Z<8 hex digits>: given; restart), E = erase the locomotives in memory (counter + 1, restart), ? = help\n",
                           Centrale::counter(), Centrale::counter() + 1);
     }
 }
