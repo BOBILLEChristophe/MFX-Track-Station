@@ -11,8 +11,9 @@
    Each change: "S88 bus: contact n on/off" on the console, and an S88
    event (command 0x11, response bit) to Rocrail, as the Link S88 sends
    them: device 0, contacts 1 to 16 x number of modules (the L88 sends
-   its own device identifier). At start-up, the contacts already on are
-   sent once.
+   its own device identifier). At start-up (and after s<n>), the first two
+   readings are ignored (the modules may return 1s), then the contacts
+   already on are sent once.
 
    Number of modules: serial command s<n> (0 to 31, 0 = bus off), kept in
    /config/s88.json; s = state. Off on boards without an S88 bus.

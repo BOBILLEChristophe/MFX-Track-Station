@@ -27,6 +27,7 @@ namespace
     uint32_t sChanged[MAX_CONTACTS]; // time of the last change (ms)
     volatile uint32_t sCycles = 0, sEvents = 0;
     bool sFirst = true;
+    volatile uint8_t sSkip = 2; // readings ignored after start-up or s<n>: the modules return 1s at first
 
     bool hasBus() { return S88_PS_PIN != GPIO_NUM_NC; }
     uint64_t mask(gpio_num_t pin) { return pin == GPIO_NUM_NC ? 0 : 1ULL << (int)pin; }
@@ -69,6 +70,7 @@ namespace
         out(S88_RST_PIN, 0);
         out(S88_PS_PIN, 0);
         const uint32_t now = millis();
+        const bool skip = sSkip > 0;
         for (uint16_t i = 0; i < n; i++)
         {
             if (i > 0)
@@ -77,6 +79,11 @@ namespace
                 out(S88_CLK_PIN, 0);
             }
             const bool on = gpio_get_level(S88_DATA_PIN);
+            if (skip)
+            {
+                sChanged[i] = now;
+                continue;
+            }
             if (on != isOn(i) || (sFirst && on))
             {
                 const uint32_t held = now - sChanged[i];
@@ -87,7 +94,10 @@ namespace
                 sendEvent(i + 1, on, held);
             }
         }
-        sFirst = false;
+        if (skip)
+            sSkip = sSkip - 1;
+        else
+            sFirst = false;
         sCycles = sCycles + 1;
     }
 
@@ -141,8 +151,11 @@ bool S88Bus::setModules(uint8_t modules)
 {
     if (!hasBus() || modules > MAX_MODULES)
         return false;
+    sModules = 0; // the task stops reading during the change
+    vTaskDelay(pdMS_TO_TICKS(2 * CYCLE_MS));
     memset(sState, 0, sizeof(sState));
     sFirst = true;
+    sSkip = 2;
     sModules = modules;
     JsonDocument doc;
     doc["version"] = FILE_VERSION;
