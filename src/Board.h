@@ -36,6 +36,12 @@ static const gpio_num_t CUTOUT_PIN = GPIO_NUM_14;          // CUTOUT_GATE: 0 = b
 static const gpio_num_t TRK_RST_PIN = GPIO_NUM_23;         // CLR of the 74HC74: 0 = latch cleared, 1 = armed
 static const gpio_num_t FAULT_PIN = GPIO_NUM_39;           // Q of the 74HC74: 1 = overcurrent latched
 static const gpio_num_t SCOPE_PIN = GPIO_NUM_16;           // free pin for an oscilloscope (25 is S88 PS here)
+// S88 bus of the board (J5, RJ45 S88-N), isolated: ISO7741 (IC4), drivers
+// TC4427 at 12 V (IC8, IC10), DATA back through CD4050 (IC9). No inversion.
+static const gpio_num_t S88_PS_PIN = GPIO_NUM_25;          // load (PS)
+static const gpio_num_t S88_CLK_PIN = GPIO_NUM_26;         // clock
+static const gpio_num_t S88_RST_PIN = GPIO_NUM_33;         // reset
+static const gpio_num_t S88_DATA_PIN = GPIO_NUM_27;        // data (input)
 // Current measurement: 0.25 ohm, i.e. half of the 1150 mV/A measured on the
 // prototype with 0.5 ohm (branch courant, 12 Nov 2026). To be calibrated on
 // the board as on the prototype. Software threshold under the hardware one
@@ -57,5 +63,9 @@ static const gpio_num_t CUTOUT_PIN = GPIO_NUM_NC;          // no RailCom cutout
 static const gpio_num_t TRK_RST_PIN = GPIO_NUM_NC;         // no hardware protection
 static const gpio_num_t FAULT_PIN = GPIO_NUM_NC;
 static const gpio_num_t SCOPE_PIN = GPIO_NUM_25;
+static const gpio_num_t S88_PS_PIN = GPIO_NUM_NC;          // no S88 bus on the board
+static const gpio_num_t S88_CLK_PIN = GPIO_NUM_NC;
+static const gpio_num_t S88_RST_PIN = GPIO_NUM_NC;
+static const gpio_num_t S88_DATA_PIN = GPIO_NUM_NC;
 
 #endif
