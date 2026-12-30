@@ -6,3 +6,4 @@
 .DS_Store
 src/secrets.h
 src/BuildInfo.cpp
+src/WebAssets.h
